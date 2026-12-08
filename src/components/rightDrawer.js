@@ -24,6 +24,7 @@ const RightDrawer = ({ showCard, hideCard, visibleCards, menuOpen, setMenuOpen }
           { key: 'admissionList', label: 'Admission List' },
           { key: 'studentRegistrationForm', label: 'Student registration' },
           { key: 'memberRegistrationForm', label: 'Members' },
+          { key: 'demographicsReport', label: 'Impact Report' },
         ].map(({ key, label }) => (
           <div key={key} className="flex items-center space-x-2 cursor-pointer group">
             <input

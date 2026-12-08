@@ -188,8 +188,6 @@ export const sharedCrudApi = appiiSlice.injectEndpoints({
           const params = searchParams.toString();
           targetURL = `/${entity}?page=${page}&limit=${max}&${params}`
         }
-        console.log("____________________________________")
-        console.log("<<>>>-targetURL =", targetURL)
         return ({
           url: targetURL,
           method: "GET",
@@ -197,19 +195,15 @@ export const sharedCrudApi = appiiSlice.injectEndpoints({
       },
       transformResponse: ({ data }, _, { entity, filters }) => {
         const { list, pagination: { totalCount, totalPages, currentPage } = {} } = data || {};
-        const isOpportunityRecommendationRequest = (entity === "opportunity") && filters?.recommendByTags;
         const processedListData = (list || []).map(item => ({
           ...item,
-          seekerProfileId: isOpportunityRecommendationRequest ? filters?.profileId : undefined,
           createdAt: item.createdAt || sub(new Date(), { minutes: 1 }).toISOString(),
           created_at: item.created_at || sub(new Date(), { minutes: 1 }).toISOString(),
           reactions: item.reactions || { views: 0, likes: 0 }
         }));
 
-        // console.log("<<>>>-processedListData =", processedListData)
-
         return {
-          entity: isOpportunityRecommendationRequest ? "opportunityrecommendation" : entity,
+          entity: entity,
           Data: processedListData,
           totalCount,
           totalPages,

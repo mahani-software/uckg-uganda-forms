@@ -11,6 +11,7 @@ const courseAdaptor = createEntityAdapter({ selectId: (data) => data.guid || dat
 const intakeAdaptor = createEntityAdapter({ selectId: (data) => data.guid || data._id })
 const applicantAdaptor = createEntityAdapter({ selectId: (data) => data._id })
 const prospectiveAdaptor = createEntityAdapter({ selectId: (data) => data._id })
+const demographicsAdaptor = createEntityAdapter({ selectId: (data) => data._id })
 const notificationAdaptor = createEntityAdapter({ selectId: (data) => data.guid || data._id })
 const messageAdaptor = createEntityAdapter({ selectId: (data) => (data.guid || data._id) })
 const activeChatMessageAdaptor = createEntityAdapter({ selectId: (data) => data.id })
@@ -22,6 +23,7 @@ export const mainAdaptors = {
     active_collection: activeCollectionAdapter,
     applicant: applicantAdaptor,
     prospective: prospectiveAdaptor,
+    demographics: demographicsAdaptor,
     course: courseAdaptor,
     intake: intakeAdaptor,
     notification: notificationAdaptor,
@@ -36,6 +38,7 @@ export const mainInixoStates = {
     active_collection: activeCollectionAdapter.getInitialState(),
     applicant: applicantAdaptor.getInitialState(),
     prospective: prospectiveAdaptor.getInitialState(),
+    demographics: demographicsAdaptor.getInitialState(),
     course: courseAdaptor.getInitialState(),
     intake: intakeAdaptor.getInitialState(),
     message: messageAdaptor.getInitialState(),
