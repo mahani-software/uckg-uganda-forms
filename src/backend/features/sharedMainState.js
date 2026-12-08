@@ -200,51 +200,8 @@ const mainSlice = createSlice({
                 sharedCrudApi.endpoints.itemsListReader.matchFulfilled,
                 (state, { payload: { entity, Data } }) => {
                     try {
-                        if (entity) {
+                        if (entity && Array.isArray(Data) && Data.length) {
                             mainAdaptors[entity].setAll(state[entity], Data);
-                        }
-                        if (entity === "message") {
-                            const activeChatPivot = useSelector(st => selectOneItemByGuid(st, "active_collection", "activechatpivot"))
-                            const { activeProfileId, courseId, channelId } = activeChatPivot || {}
-                            const activeChatMessages = (Data || []).filter(msg => (
-                                ((msg.senderProfileId?._id === activeProfileId) || (msg.senderProfileId?._id === channelId)) &&
-                                (((msg.channelTypeId?._id || msg.channel) === activeProfileId) || ((msg.channelTypeId?._id || msg.channel) === channelId)) &&
-                                (msg.courseId === courseId)
-                            )).map(msg => {
-                                const {
-                                    guid,
-                                    senderProfileId,
-                                    channel, content,
-                                    contentType,
-                                    channelTypeId,
-                                    fileCaption,
-                                    file: fileUri,
-                                    read,
-                                    courseId,
-                                    applicationId,
-                                    createdAt
-                                } = msg || {}
-
-                                const receiverId = channel || channelTypeId?._id
-                                let lightMsg = {
-                                    id: guid || msg._id,
-                                    senderId: senderProfileId?._id,
-                                    receiverId,
-                                    text: fileCaption || content,
-                                    contentType,
-                                    fileUri,
-                                    read,
-                                    courseId,
-                                    applicationId,
-                                    date: createdAt?.split('T')[0],
-                                    time: createdAt?.split('T')[1],
-                                    reactions: {},
-                                };
-
-                                return lightMsg
-                            })
-                            //
-                            mainAdaptors["activechatmessage"].setAll(state["activechatmessage"], activeChatMessages)
                         }
                     } catch (err) {
                         state.error = err || { message: "Unexpected error", code: "REDUX-addMatcher-itemsListReader" };
@@ -252,53 +209,10 @@ const mainSlice = createSlice({
                 })
             .addMatcher(
                 sharedCrudApi.endpoints.itemsListReadr.matchFulfilled,
-                (state, { payload: { entity, Data } }) => {
+                (state, { payload: { entity, Data, totalCount, totalPages, currentPage, } }) => {
                     try {
-                        if (entity) {
+                        if (entity && Array.isArray(Data) && Data.length) {
                             mainAdaptors[entity].setAll(state[entity], Data);
-                        }
-                        if (entity === "message") {
-                            const activeChatPivot = useSelector(st => selectOneItemByGuid(st, "active_collection", "activechatpivot"))
-                            const { activeProfileId, courseId, channelId } = activeChatPivot || {}
-                            const activeChatMessages = (Data || []).filter(msg => (
-                                ((msg.senderProfileId?._id === activeProfileId) || (msg.senderProfileId?._id === channelId)) &&
-                                (((msg.channelTypeId?._id || msg.channel) === activeProfileId) || ((msg.channelTypeId?._id || msg.channel) === channelId)) &&
-                                (msg.courseId === courseId)
-                            )).map(msg => {
-                                const {
-                                    guid,
-                                    senderProfileId,
-                                    channel, content,
-                                    contentType,
-                                    channelTypeId,
-                                    fileCaption,
-                                    file: fileUri,
-                                    read,
-                                    courseId,
-                                    applicationId,
-                                    createdAt
-                                } = msg || {}
-
-                                const receiverId = channel || channelTypeId?._id
-                                let lightMsg = {
-                                    id: guid || msg._id,
-                                    senderId: senderProfileId?._id,
-                                    receiverId,
-                                    text: fileCaption || content,
-                                    contentType,
-                                    fileUri,
-                                    read,
-                                    courseId,
-                                    applicationId,
-                                    date: createdAt?.split('T')[0],
-                                    time: createdAt?.split('T')[1],
-                                    reactions: {},
-                                };
-
-                                return lightMsg
-                            })
-                            //
-                            mainAdaptors["activechatmessage"].setAll(state["activechatmessage"], activeChatMessages)
                         }
                     } catch (err) {
                         state.error = err || { message: "Unexpected error", code: "REDUX-addMatcher-itemsListReadr" };

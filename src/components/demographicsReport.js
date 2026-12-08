@@ -59,6 +59,8 @@ const ApplicationList = () => {
     const statistics = useSelector(st => selectList(st, "demographics")) || [];
     const courses = useSelector(st => selectList(st, "course")) || [];
 
+    console.log("sss--statistics =", statistics)
+
     // Filter statistics by search term (all fields), course, and semester
     const filteredDemographics = statistics.map(record => {
         if (["married", "divorced", "lostspouse"].includes(record.maritalStatus?.toLowerCase())) {
