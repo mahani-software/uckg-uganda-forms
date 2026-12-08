@@ -19,6 +19,7 @@ const ApplicationList = () => {
     const [editCourses, setEditCourses] = useState([]);
     const containerRef = useRef(null);
     const lastScrollTop = useRef(0);
+    const columnTotalsMap = useRef({})
     const componentRef = useRef();
 
     // Build query filters
@@ -112,15 +113,34 @@ const ApplicationList = () => {
         { gender: "Female", ageBracket: "mature", maritalStatus: "single" },
     ];
     const intakesOrder = [
-        { year: 2026, month: "JUL", order: 1 }, { year: 2026, month: "FEB", order: 2 },
-        { year: 2025, month: "JUL", order: 3 }, { year: 2025, month: "FEB", order: 4 },
-        { year: 2024, month: "JUL", order: 5 }, { year: 2024, month: "FEB", order: 6 },
-        { year: 2023, month: "JUL", order: 7 }, { year: 2023, month: "FEB", order: 8 },
+        { year: "2026", month: "JUL" }, { year: "2026", month: "FEB" },
+        { year: "2025", month: "JUL" }, { year: "2025", month: "FEB" },
+        { year: "2024", month: "JUL" }, { year: "2024", month: "FEB" },
+        { year: "2023", month: "JUL" }, { year: "2023", month: "FEB" },
     ];
     const orderedIntakes = intakesOrder.filter(intOrder => filteredDemographics.some(dbIntake => (dbIntake.year === intOrder.year) && (dbIntake.month === intOrder.month)));
     //=================
 
-    let columnTotalsMap = {};
+    useEffect(() => {
+        columnTotalsMap.current = {};   // clear previous totals
+    }, [filteredDemographics]);
+
+    const addToTotals = (map, match) => {
+        const { gender, ageBracket, maritalStatus, count } = match;
+
+        map.total = (map.total || 0) + count;
+
+        if (!map[gender]) map[gender] = { total: 0 };
+        map[gender].total += count;
+
+        if (!map[gender][ageBracket]) map[gender][ageBracket] = { total: 0 };
+        map[gender][ageBracket].total += count;
+
+        if (!map[gender][ageBracket][maritalStatus]) {
+            map[gender][ageBracket][maritalStatus] = { total: 0 };
+        }
+        map[gender][ageBracket][maritalStatus].total += count;
+    };
 
     return (
         <div className="w-full p-6 bg-white rounded-xl shadow-lg md:max-w-[500px]">
@@ -236,34 +256,9 @@ const ApplicationList = () => {
                                                 dbIntake.maritalStatus === colm.maritalStatus
                                             );
                                             if (match) {
-                                                intakeTotal += match.count
-                                                //--
-                                                if (columnTotalsMap) {
-                                                    const existingSubTotal = columnTotalsMap["total"] || 0;
-                                                    columnTotalsMap["total"] = existingSubTotal + match.count
-                                                    if (columnTotalsMap[match.gender]) {
-                                                        const existingSubTotal = columnTotalsMap[match.gender]["total"] || 0;
-                                                        columnTotalsMap[match.gender]["total"] = existingSubTotal + match.count
-                                                        if (columnTotalsMap[match.gender][match.ageBracket]) {
-                                                            const existingSubTotal = columnTotalsMap[match.gender][match.ageBracket]["total"] || 0;
-                                                            columnTotalsMap[match.gender][match.ageBracket]["total"] = existingSubTotal + match.count
-                                                            if (columnTotalsMap[match.gender][match.ageBracket][match.maritalStatus]) {
-                                                                const existingSubTotal = columnTotalsMap[match.gender][match.ageBracket][match.maritalStatus]["total"] || 0;
-                                                                columnTotalsMap[match.gender][match.ageBracket][match.maritalStatus]["total"] = existingSubTotal + match.count
-                                                            } else {
-                                                                columnTotalsMap[match.gender][match.ageBracket] = { ...columnTotalsMap[match.gender][match.ageBracket], [match.maritalStatus]: { total: match.count } }
-                                                            }
-                                                        } else {
-                                                            columnTotalsMap[match.gender] = { ...columnTotalsMap[match.gender], [match.ageBracket]: { total: match.count } }
-                                                        }
-                                                    } else {
-                                                        columnTotalsMap = { ...columnTotalsMap, [match.gender]: { total: match.count } }
-                                                    }
-                                                } else {
-                                                    //impossible case: Just adding this block for readability
-                                                }
-                                                //--
-                                                return (<td> {match.count} </td>)
+                                                intakeTotal += match.count;
+                                                addToTotals(columnTotalsMap.current, match);
+                                                return <td>{match.count}</td>;
                                             } else {
                                                 return (<td> -- </td>)
                                             }
@@ -293,25 +288,25 @@ const ApplicationList = () => {
 
                             <tr>
                                 <td rowspan="3" className="py-[0.55rem] px-[0.75rem] text-center text-[0.9rem] border border-solid border-[lightgray] bg-[#1e40af] text-white font-semibold"> TOTAL </td>
-                                <td className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> Married </td>
-                                <td className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> Single </td>
-                                <td className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> Married </td>
-                                <td className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> Single </td>
-                                <td className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> Married </td>
-                                <td className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> Single </td>
-                                <td className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> Married </td>
-                                <td className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> Single </td>
-                                <td rowspan="3" className="py-[0.55rem] px-[0.75rem] text-center text-[0.9rem] border border-solid border-[lightgray] bg-[#1e40af] text-white font-semibold"> 456 </td>
+                                <td className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> {columnTotalsMap.current["male"]["youth"]["married"]["total"]} </td>
+                                <td className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> {columnTotalsMap.current["male"]["youth"]["single"]["total"]} </td>
+                                <td className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> {columnTotalsMap.current["male"]["mature"]["married"]["total"]} </td>
+                                <td className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> {columnTotalsMap.current["male"]["mature"]["single"]["total"]} </td>
+                                <td className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> {columnTotalsMap.current["female"]["youth"]["married"]["total"]} </td>
+                                <td className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> {columnTotalsMap.current["female"]["youth"]["single"]["total"]} </td>
+                                <td className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> {columnTotalsMap.current["female"]["mature"]["married"]["total"]} </td>
+                                <td className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> {columnTotalsMap.current["female"]["mature"]["single"]["total"]} </td>
+                                <td rowspan="3" className="py-[0.55rem] px-[0.75rem] text-center text-[0.9rem] border border-solid border-[lightgray] bg-[#1e40af] text-white font-semibold"> {columnTotalsMap.current["total"]} </td>
                             </tr>
                             <tr className="text-center">
-                                <td colspan="2" className="bg-[#3b82f6] py-[4px] px-[6px] border border-solid border-[lightgray]"> Youth </td>
-                                <td colspan="2" className="bg-[#3b82f6] py-[4px] px-[6px] border border-solid border-[lightgray]"> Mature </td>
-                                <td colspan="2" className="bg-[#3b82f6] py-[4px] px-[6px] border border-solid border-[lightgray]"> Youth </td>
-                                <td colspan="2" className="bg-[#3b82f6] py-[4px] px-[6px] border border-solid border-[lightgray]"> Mature </td>
+                                <td colspan="2" className="bg-[#3b82f6] py-[4px] px-[6px] border border-solid border-[lightgray]"> {columnTotalsMap.current["male"]["youth"]["total"]} </td>
+                                <td colspan="2" className="bg-[#3b82f6] py-[4px] px-[6px] border border-solid border-[lightgray]"> {columnTotalsMap.current["male"]["mature"]["total"]} </td>
+                                <td colspan="2" className="bg-[#3b82f6] py-[4px] px-[6px] border border-solid border-[lightgray]"> {columnTotalsMap.current["female"]["youth"]["total"]} </td>
+                                <td colspan="2" className="bg-[#3b82f6] py-[4px] px-[6px] border border-solid border-[lightgray]"> {columnTotalsMap.current["female"]["mature"]["total"]} </td>
                             </tr>
                             <tr className="bg-[#1e40af] text-white font-semibold">
-                                <td colspan="4" className="py-[4px] px-[6px] text-center border border-solid border-[lightgray]"> Male </td>
-                                <td colspan="4" className="py-[4px] px-[6px] text-center border border-solid border-[lightgray]"> Female </td>
+                                <td colspan="4" className="py-[4px] px-[6px] text-center border border-solid border-[lightgray]"> {columnTotalsMap.current["male"]["total"]} </td>
+                                <td colspan="4" className="py-[4px] px-[6px] text-center border border-solid border-[lightgray]"> {columnTotalsMap.current["female"]["total"]} </td>
                             </tr>
                         </tbody>
                     </table>
