@@ -60,7 +60,12 @@ const ApplicationList = () => {
     const courses = useSelector(st => selectList(st, "course")) || [];
 
     // Filter statistics by search term (all fields), course, and semester
-    const filteredIntakes = statistics.filter(demographics => {
+    const filteredDemographics = statistics.map(record => {
+        if (["married", "divorced", "lostspouse"].includes(record.maritalStatus?.toLowerCase())) {
+            return { ...record, maritalStatus: "married" }
+        }
+        return { ...record, maritalStatus: "single" }
+    }).filter(demographics => {
         const searchLower = searchTerm.toLowerCase();
         const fieldsToSearch = [
             demographics.gender || '',
@@ -85,32 +90,6 @@ const ApplicationList = () => {
         setPage(newPage);
     };
 
-    const handleExportToExcel = () => {
-        const exportData = filteredIntakes.map(demographics => ({
-            'Gender': demographics.gender || 'N/A',
-            'Age Bracket': demographics.ageBracket || 'N/A',
-            'Marital Status': demographics.maritalStatus || 'N/A',
-            'Intake': demographics.intake ? `${demographics.intake.year}-${demographics.intake.month}` : 'N/A',
-            'Count': demographics.count || 'N/A',
-        }));
-
-        const worksheet = XLSX.utils.json_to_sheet(exportData);
-        const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, 'Applicants');
-
-        // Auto-size columns
-        const colWidths = Object.keys(exportData[0]).map((key, i) => {
-            const maxLength = Math.max(
-                key.length,
-                ...exportData.map(row => String(row[key]).length)
-            );
-            return { wch: Math.min(maxLength + 2, 50) };
-        });
-        worksheet['!cols'] = colWidths;
-
-        XLSX.writeFile(workbook, `demographicss-list-${selectedCourse || 'all'}.xlsx`);
-    };
-
     const [printableListElement, setPrintableListElement] = useState("to-be-printed");
 
 
@@ -121,14 +100,14 @@ const ApplicationList = () => {
 
     //=================
     const columnsOrder = [
-        { gender: "male", ageBracket: "youth", maritalStatus: "married" },
-        { gender: "male", ageBracket: "youth", maritalStatus: "single" },
-        { gender: "male", ageBracket: "mature", maritalStatus: "married" },
-        { gender: "male", ageBracket: "mature", maritalStatus: "single" },
-        { gender: "female", ageBracket: "youth", maritalStatus: "married" },
-        { gender: "female", ageBracket: "youth", maritalStatus: "single" },
-        { gender: "female", ageBracket: "mature", maritalStatus: "married" },
-        { gender: "female", ageBracket: "mature", maritalStatus: "single" },
+        { gender: "Male", ageBracket: "youth", maritalStatus: "married" },
+        { gender: "Male", ageBracket: "youth", maritalStatus: "single" },
+        { gender: "Male", ageBracket: "mature", maritalStatus: "married" },
+        { gender: "Male", ageBracket: "mature", maritalStatus: "single" },
+        { gender: "Female", ageBracket: "youth", maritalStatus: "married" },
+        { gender: "Female", ageBracket: "youth", maritalStatus: "single" },
+        { gender: "Female", ageBracket: "mature", maritalStatus: "married" },
+        { gender: "Female", ageBracket: "mature", maritalStatus: "single" },
     ];
     const intakesOrder = [
         { year: 2026, month: "JUL", order: 1 }, { year: 2026, month: "FEB", order: 2 },
@@ -136,7 +115,7 @@ const ApplicationList = () => {
         { year: 2024, month: "JUL", order: 5 }, { year: 2024, month: "FEB", order: 6 },
         { year: 2023, month: "JUL", order: 7 }, { year: 2023, month: "FEB", order: 8 },
     ];
-    const orderedIntakes = intakesOrder.filter(intOrder => filteredIntakes.some(dbIntake => (dbIntake.year === intOrder.year) && (dbIntake.month === intOrder.month)));
+    const orderedIntakes = intakesOrder.filter(intOrder => filteredDemographics.some(dbIntake => (dbIntake.year === intOrder.year) && (dbIntake.month === intOrder.month)));
     //=================
 
     let columnTotalsMap = {};
@@ -247,7 +226,7 @@ const ApplicationList = () => {
                                     >
                                         <td> {intake} </td>
                                         {columnsOrder.map(colm => {
-                                            const match = filteredIntakes.find(dbIntake =>
+                                            const match = filteredDemographics.find(dbIntake =>
                                                 dbIntake.intake?.year === intake.year &&
                                                 dbIntake.intake?.month === intake.month &&
                                                 dbIntake.gender === colm.gender &&
@@ -292,7 +271,7 @@ const ApplicationList = () => {
                                 )
                             })}
 
-                            {!filteredIntakes.length && !isLoading && (
+                            {!filteredDemographics.length && !isLoading && (
                                 <tr>
                                     <td colSpan="8" className="text-center py-4 text-gray-500"> No statistics found. </td>
                                 </tr>
