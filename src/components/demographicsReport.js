@@ -27,7 +27,7 @@ const ApplicationList = () => {
         const filterObj = {
             // intakeGuid: "697f01b0bf293c93ad03a92d", //FEB 2026
         };
-        if (selectedCourse) {
+        if (selectedCourse && (selectedCourse !== "")) {
             filterObj.courseGuid = selectedCourse;
         }
         return filterObj;
@@ -76,8 +76,8 @@ const ApplicationList = () => {
             demographics.maritalStatus || '',
             demographics.intake ? `${demographics.intake.year}-${demographics.intake.month}` : '',
         ];
-        const matchesSearch = !searchTerm || fieldsToSearch.some(field => field.toLowerCase().includes(searchLower));
-        const matchesIntake = !selectedIntake || (demographics.intake && `${demographics.intake.year}-${demographics.intake.month}` === selectedIntake);
+        const matchesSearch = (searchTerm === "") || fieldsToSearch.some(field => field.toLowerCase().includes(searchLower));
+        const matchesIntake = (selectedIntake === "") || (demographics.intake && (`${demographics.intake.year}-${demographics.intake.month}` === selectedIntake));
         return matchesSearch && matchesIntake;
     });
 
@@ -95,10 +95,9 @@ const ApplicationList = () => {
 
     const [printableListElement, setPrintableListElement] = useState("to-be-printed");
 
-
     const handlePrintList = useReactToPrint({
         contentRef: componentRef,
-        documentTitle: "statistics-list-" + selectedCourse,
+        documentTitle: "demographics-report-" + selectedCourse,
     });
 
     //=================
@@ -121,6 +120,8 @@ const ApplicationList = () => {
     const orderedIntakes = intakesOrder.filter(intOrder => filteredDemographics.some(dbIntake => (dbIntake.year === intOrder.year) && (dbIntake.month === intOrder.month)));
     //=================
 
+    console.log("oooo--orderedIntakes =", orderedIntakes)
+
     useEffect(() => {
         columnTotalsMap.current = {};   // clear previous totals
     }, [filteredDemographics]);
@@ -137,6 +138,21 @@ const ApplicationList = () => {
         }
         map[gender][ageBracket][maritalStatus].total += count;
     };
+
+    useEffect(() => {
+        orderedIntakes.map(intakeOrder => {
+            const match = filteredDemographics.find(dbIntake =>
+                dbIntake.intake?.year === intakeOrder.year &&
+                dbIntake.intake?.month === intakeOrder.month &&
+                dbIntake.gender === colm.gender &&
+                dbIntake.ageBracket === colm.ageBracket &&
+                dbIntake.maritalStatus === colm.maritalStatus
+            );
+            if (match) {
+                addToTotals(columnTotalsMap.current, match);
+            }
+        });
+    }, [])
 
     return (
         <div className="w-full p-6 bg-white rounded-xl shadow-lg md:max-w-[500px]">
@@ -242,7 +258,7 @@ const ApplicationList = () => {
                                         className={`cursor-pointer hover:bg-gray-50 transition-colors ${((index + 1) === 25) || (index + 1 > 24 && (index + 1 - 24) % 27 === 0) ? 'page-break avoid-break' : ''
                                             }  even:bg-slate-100 hover:bg-sky-100`}
                                     >
-                                        <td> {intake} </td>
+                                        <td> {intake.year} {intake.month} </td>
                                         {columnsOrder.map(colm => {
                                             const match = filteredDemographics.find(dbIntake =>
                                                 dbIntake.intake?.year === intake.year &&
