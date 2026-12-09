@@ -44,7 +44,7 @@ const DemographicsReport = () => {
     const [previousPage, setPreviousPage] = useState(0);
     useEffect(() => {
         if (selectedCourse !== previousCourseFilter || page !== previousPage) {
-            fetchDemographicsFn({ entity: "demographics", max: 100, page, filters });
+            fetchDemographicsFn({ entity: "demographics", max: 300, page, filters });
             setPreviousCourseFilter(selectedCourse);
             setPreviousPage(page);
         }
