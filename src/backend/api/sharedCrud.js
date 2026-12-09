@@ -201,9 +201,6 @@ export const sharedCrudApi = appiiSlice.injectEndpoints({
           created_at: item.created_at || sub(new Date(), { minutes: 1 }).toISOString(),
           reactions: item.reactions || { views: 0, likes: 0 }
         }));
-        console.log("eee--entity =", entity)
-        console.log("eee--totalCount =", totalCount)
-        console.log("eee--processedListData =", processedListData)
         return {
           entity: entity,
           Data: processedListData,

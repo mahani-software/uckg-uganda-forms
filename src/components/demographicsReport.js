@@ -9,7 +9,7 @@ import * as XLSX from 'xlsx';
 
 ModuleRegistry.registerModules([AllCommunityModule]);
 
-const ApplicationList = () => {
+const DemographicsReport = () => {
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedCourse, setSelectedCourse] = useState("");
     const [selectedCourseName, setSelectedCourseName] = useState("All statistics - not filtered");
@@ -34,10 +34,10 @@ const ApplicationList = () => {
     }, [selectedCourse, selectedIntake]);
 
     const [fetchDemographicsFn, {
-        isLoading,
-        isSuccess,
-        isError,
-        error,
+        isLoading: statsLoading,
+        isSuccess: statsLoadingSuccess,
+        isError: statsLoadingFailed,
+        error: statsLoadingError,
     }] = useItemsListReadrMutation();
 
     const [previousCourseFilter, setPreviousCourseFilter] = useState(undefined);
@@ -60,26 +60,42 @@ const ApplicationList = () => {
     const statistics = useSelector(st => selectList(st, "demographics")) || [];
     const courses = useSelector(st => selectList(st, "course")) || [];
 
-    console.log("sss--statistics =", statistics)
-
     // Filter statistics by search term (all fields), course, and semester
-    const filteredDemographics = statistics.map(record => {
+    const filteredDemographics = statistics.filter(record => Number(record.intake?.year) > 2024).map(record => {
+        const todate = new Date();
+        let currentYear = todate.getFullYear();
+        let specifiedYear = Number(record.intake?.year)
+        //--
+        const intakeYear = specifiedYear > currentYear ? `2025` : record.intake?.year
+        const intakeMonth = specifiedYear > currentYear ? `FEB` : record.intake?.month
+    // if (specifiedYear > currentYear) {
+    //     console.log("c=========================")
+    //     console.log("currentYear =", currentYear)
+    //     console.log("typeof currentYear =", typeof currentYear)
+    //     console.log("specifiedYear =", specifiedYear)
+    //     console.log("typeof specifiedYear =", typeof specifiedYear)
+    //     console.log("specifiedYear > currentYear =", specifiedYear > currentYear)
+    //     console.log("intakeYear =", intakeYear)
+    //     const xxxx = { ...(record.intake || {}), year: intakeYear }
+    //     console.log("{ ...(record.intake || {}), year: intakeYear } =", xxxx)
+    // }
         if (["married", "divorced", "lostspouse"].includes(record.maritalStatus?.toLowerCase())) {
-            return { ...record, maritalStatus: "married" }
+            return { ...record, maritalStatus: "married", intake: { ...(record.intake || {}), year: intakeYear, month: intakeMonth } }
         }
-        return { ...record, maritalStatus: "single" }
-    }).filter(demographics => {
-        const searchLower = searchTerm.toLowerCase();
-        const fieldsToSearch = [
-            demographics.gender || '',
-            demographics.ageBracket || '',
-            demographics.maritalStatus || '',
-            demographics.intake ? `${demographics.intake.year}-${demographics.intake.month}` : '',
-        ];
-        const matchesSearch = (searchTerm === "") || fieldsToSearch.some(field => field.toLowerCase().includes(searchLower));
-        const matchesIntake = (selectedIntake === "") || (demographics.intake && (`${demographics.intake.year}-${demographics.intake.month}` === selectedIntake));
-        return matchesSearch && matchesIntake;
-    });
+        return { ...record, maritalStatus: "single", intake: { ...(record.intake || {}), year: intakeYear, month: intakeMonth } }
+    })
+    // .filter(demographics => {
+    //     const searchLower = searchTerm.toLowerCase();
+    //     const fieldsToSearch = [
+    //         demographics.gender || '',
+    //         demographics.ageBracket || '',
+    //         demographics.maritalStatus || '',
+    //         demographics.intake ? `${demographics.intake.year}-${demographics.intake.month}` : '',
+    //     ];
+    //     const matchesSearch = (searchTerm === "") || fieldsToSearch.some(field => field.toLowerCase().includes(searchLower));
+    //     const matchesIntake = (selectedIntake === "") || (demographics.intake && (`${demographics.intake.year}-${demographics.intake.month}` === selectedIntake));
+    //     return matchesSearch && matchesIntake;
+    // });
 
     const handleCourseChange = (courseGuid) => {
         setEditCourses(prev => prev.includes(courseGuid) ? prev.filter(id => id !== courseGuid) : [...prev, courseGuid]);
@@ -101,6 +117,16 @@ const ApplicationList = () => {
     });
 
     //=================
+    const rowsOrder = [
+        { year: "2026", month: "JUL" },
+        { year: "2026", month: "FEB" },
+        { year: "2025", month: "JUL" },
+        { year: "2025", month: "FEB" },
+        // { year: "2024", month: "JUL" },
+        // { year: "2024", month: "FEB" },
+        // { year: "2023", month: "JUL" },
+        // { year: "2023", month: "FEB" },
+    ];
     const columnsOrder = [
         { gender: "Male", ageBracket: "youth", maritalStatus: "married" },
         { gender: "Male", ageBracket: "youth", maritalStatus: "single" },
@@ -111,48 +137,48 @@ const ApplicationList = () => {
         { gender: "Female", ageBracket: "mature", maritalStatus: "married" },
         { gender: "Female", ageBracket: "mature", maritalStatus: "single" },
     ];
-    const intakesOrder = [
-        { year: "2026", month: "JUL" }, { year: "2026", month: "FEB" },
-        { year: "2025", month: "JUL" }, { year: "2025", month: "FEB" },
-        { year: "2024", month: "JUL" }, { year: "2024", month: "FEB" },
-        { year: "2023", month: "JUL" }, { year: "2023", month: "FEB" },
-    ];
-    const orderedIntakes = intakesOrder.filter(intOrder => filteredDemographics.some(dbIntake => (dbIntake.year === intOrder.year) && (dbIntake.month === intOrder.month)));
     //=================
 
-    console.log("oooo--orderedIntakes =", orderedIntakes)
+    const dataSummaryMap = useMemo(() => {
+        if (statsLoading || !filteredDemographics) return { total: 0 };
+        const map = { total: 0 };
+        filteredDemographics
+            .filter(record => (Number(record.intake?.year) > 2024) && Number(record.intake?.year) <= 2026)
+            .forEach(demographic => {
+                const {
+                    gender,
+                    ageBracket,
+                    maritalStatus,
+                    count,
+                    intake: { year, month, _id: intakeGuid } = {}
+                } = demographic;
 
-    useEffect(() => {
-        columnTotalsMap.current = {};   // clear previous totals
-    }, [filteredDemographics]);
+                map.total += count;
 
-    const addToTotals = (map, match) => {
-        const { gender, ageBracket, maritalStatus, count } = match;
-        map.total = (map.total || 0) + count;
-        if (!map[gender]) map[gender] = { total: 0 };
-        map[gender].total += count;
-        if (!map[gender][ageBracket]) map[gender][ageBracket] = { total: 0 };
-        map[gender][ageBracket].total += count;
-        if (!map[gender][ageBracket][maritalStatus]) {
-            map[gender][ageBracket][maritalStatus] = { total: 0 };
-        }
-        map[gender][ageBracket][maritalStatus].total += count;
-    };
+                if (!map[gender]) map[gender] = { total: 0 };
+                map[gender].total += count;
 
-    useEffect(() => {
-        orderedIntakes.map(intakeOrder => {
-            const match = filteredDemographics.find(dbIntake =>
-                dbIntake.intake?.year === intakeOrder.year &&
-                dbIntake.intake?.month === intakeOrder.month &&
-                dbIntake.gender === colm.gender &&
-                dbIntake.ageBracket === colm.ageBracket &&
-                dbIntake.maritalStatus === colm.maritalStatus
-            );
-            if (match) {
-                addToTotals(columnTotalsMap.current, match);
+                if (!map[gender][ageBracket]) map[gender][ageBracket] = { total: 0 };
+                map[gender][ageBracket].total += count;
+
+                if (!map[gender][ageBracket][maritalStatus]) {
+                    map[gender][ageBracket][maritalStatus] = { total: 0, intakes: {} };
+                }
+                map[gender][ageBracket][maritalStatus].total += count;
+
+                if (intakeGuid) {
+                    map[gender][ageBracket][maritalStatus].intakes[intakeGuid] = {
+                        year,
+                        month,
+                        count
+                    };
             }
         });
-    }, [])
+
+        return map;
+    }, [statsLoading, filteredDemographics]);
+
+    console.log("=>>dataSummaryMap =", dataSummaryMap)
 
     return (
         <div className="w-full p-6 bg-white rounded-xl shadow-lg md:max-w-[500px]">
@@ -180,7 +206,7 @@ const ApplicationList = () => {
                             onChange={handlePageInputChange}
                             className="w-10 px-1 py-2 focus:outline-none focus:ring-2 focus:ring-lime-400 rounded"
                             placeholder="Page"
-                            disabled={isLoading}
+                            disabled={statsLoading}
                         />
                     </div>
                 </div>
@@ -228,10 +254,10 @@ const ApplicationList = () => {
                     <table className="min-w-[500px] max-w-[1100px] table-auto bg-white rounded-md overflow-hidden shadow-[0 1px 3px rgba(0,0,0,0.1)]">
                         <thead className="bg-[#1e40af] text-white font-semibold">
                             <tr>
-                                <th rowspan="3" className="py-[0.55rem] px-[0.75rem] text-center text-[0.9rem]  border border-solid border-[lightgray]">Intake</th>
+                                <th rowspan="3" className="py-[0.55rem] px-[0.75rem] text-center text-[0.9rem]  border border-solid border-[lightgray] min-w-[120px]">Intake</th>
                                 <th colspan="4" className="py-[4px] px-[6px]  border border-solid border-[lightgray]"> Male </th>
                                 <th colspan="4" className="py-[4px] px-[6px]  border border-solid border-[lightgray]"> Female </th>
-                                <th rowspan="3" className="py-[0.55rem] px-[0.75rem] text-center text-[0.9rem] border border-solid border-[lightgray]"> Total </th>
+                                <th rowspan="3" className="py-[0.55rem] px-[0.75rem] text-center text-[0.9rem] border border-solid border-[lightgray] min-w-[120px]"> Total </th>
                             </tr>
                             <tr>
                                 <th colspan="2" className="bg-[#3b82f6] py-[4px] px-[6px] border border-solid border-[lightgray]"> Youth </th>
@@ -240,39 +266,36 @@ const ApplicationList = () => {
                                 <th colspan="2" className="bg-[#3b82f6] py-[4px] px-[6px] border border-solid border-[lightgray]"> Mature </th>
                             </tr>
                             <tr>
-                                <th className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> Married </th>
-                                <th className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> Single </th>
-                                <th className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> Married </th>
-                                <th className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> Single </th>
-                                <th className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> Married </th>
-                                <th className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> Single </th>
-                                <th className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> Married </th>
-                                <th className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> Single </th>
+                                <th className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-6 border border-solid border-[lightgray]"> Married </th>
+                                <th className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-6 border border-solid border-[lightgray]"> Single </th>
+                                <th className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-6 border border-solid border-[lightgray]"> Married </th>
+                                <th className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-6 border border-solid border-[lightgray]"> Single </th>
+                                <th className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-6 border border-solid border-[lightgray]"> Married </th>
+                                <th className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-6 border border-solid border-[lightgray]"> Single </th>
+                                <th className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-6 border border-solid border-[lightgray]"> Married </th>
+                                <th className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-6 border border-solid border-[lightgray]"> Single </th>
                             </tr>
                         </thead>
                         <tbody>
-                            {orderedIntakes.map((intake, index) => {
+                            {rowsOrder.map((intakeRow, index) => {
                                 let intakeTotal = 0;
                                 return (
                                     <tr key={index + 1}
                                         className={`cursor-pointer hover:bg-gray-50 transition-colors ${((index + 1) === 25) || (index + 1 > 24 && (index + 1 - 24) % 27 === 0) ? 'page-break avoid-break' : ''
-                                            }  even:bg-slate-100 hover:bg-sky-100`}
+                                            }  even:bg-slate-100 hover:bg-sky-100 text-center px-10`}
                                     >
-                                        <td> {intake.year} {intake.month} </td>
+                                        <td className="text-center px-4 avoid-break"> {intakeRow.year} {intakeRow.month} </td>
                                         {columnsOrder.map(colm => {
-                                            const match = filteredDemographics.find(dbIntake =>
-                                                dbIntake.intake?.year === intake.year &&
-                                                dbIntake.intake?.month === intake.month &&
-                                                dbIntake.gender === colm.gender &&
-                                                dbIntake.ageBracket === colm.ageBracket &&
-                                                dbIntake.maritalStatus === colm.maritalStatus
-                                            );
-                                            if (match) {
-                                                intakeTotal += match.count;
-                                                addToTotals(columnTotalsMap.current, match);
-                                                return <td>{match.count}</td>;
+                                            let intakeCount = 0
+                                            const intakesFound = Object.values(dataSummaryMap?.[colm.gender]?.[colm.ageBracket]?.[colm.maritalStatus]?.intakes || {}).filter(intk => intk.year === intakeRow.year && intk.month === intakeRow.month)
+                                            intakesFound.forEach(intk => {
+                                                intakeCount += intk.count
+                                            })
+                                            if (intakesFound.length) {
+                                                intakeTotal += intakeCount;
+                                                return <td> {intakeCount} </td>;
                                             } else {
-                                                return (<td> -- </td>)
+                                                return (<td> 0 </td>)
                                             }
                                         })}
                                         <td> {intakeTotal} </td>
@@ -280,45 +303,45 @@ const ApplicationList = () => {
                                 )
                             })}
 
-                            {!filteredDemographics.length && !isLoading && (
+                            {!filteredDemographics.length && !statsLoading && (
                                 <tr>
                                     <td colSpan="8" className="text-center py-4 text-gray-500"> No statistics found. </td>
                                 </tr>
                             )}
-                            {isLoading && (
+                            {statsLoading && (
                                 <tr colSpan="8">
                                     <div className="text-center py-4 text-gray-500 no-print">Loading...</div>
                                 </tr>
                             )}
-                            {isError && (
+                            {statsLoadingFailed && (
                                 <tr colSpan="8">
                                     <div className="text-center py-4 text-red-500 no-print">
-                                        ❌ Error: {error?.message || 'Failed to load statistics.'}
+                                        ❌ Error: {statsLoadingError?.message || 'Failed to load statistics.'}
                                     </div>
                                 </tr>
                             )}
 
-                            <tr>
-                                <td rowspan="3" className="py-[0.55rem] px-[0.75rem] text-center text-[0.9rem] border border-solid border-[lightgray] bg-[#1e40af] text-white font-semibold"> TOTAL </td>
-                                <td className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> {columnTotalsMap.current?.male?.youth?.married?.total ?? 0} </td>
-                                <td className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> {columnTotalsMap.current?.male?.youth?.single?.total ?? 0} </td>
-                                <td className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> {columnTotalsMap.current?.male?.mature?.married?.total ?? 0} </td>
-                                <td className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> {columnTotalsMap.current?.male?.mature?.single?.total ?? 0} </td>
-                                <td className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> {columnTotalsMap.current?.female?.youth?.married?.total ?? 0} </td>
-                                <td className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> {columnTotalsMap.current?.female?.youth?.single?.total ?? 0} </td>
-                                <td className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> {columnTotalsMap.current?.female?.mature?.married?.total ?? 0} </td>
-                                <td className="bg-[#60a5fa] text-[#1e3a8a] py-[4px] px-[8px] border border-solid border-[lightgray]"> {columnTotalsMap.current?.female?.mature?.single?.total ?? 0} </td>
-                                <td rowspan="3" className="py-[0.55rem] px-[0.75rem] text-center text-[0.9rem] border border-solid border-[lightgray] bg-[#1e40af] text-white font-semibold"> {columnTotalsMap.current?.total ?? 0} </td>
+                            <tr className="text-center bg-[skyblue]">
+                                <td rowspan="3" className="py-[0.55rem] px-[0.75rem] text-center text-[0.9rem] border border-solid border-[lightgray] bg-[#3b82f6] text-white font-semibold"> TOTAL </td>
+                                <td className="text-[#1e3a8a] py-[4px] px-6 border border-solid border-[lightgray]"> {dataSummaryMap?.Male?.youth?.married?.total ?? 0} </td>
+                                <td className="text-[#1e3a8a] py-[4px] px-6 border border-solid border-[lightgray]"> {dataSummaryMap?.Male?.youth?.single?.total ?? 0} </td>
+                                <td className="text-[#1e3a8a] py-[4px] px-6 border border-solid border-[lightgray]"> {dataSummaryMap?.Male?.mature?.married?.total ?? 0} </td>
+                                <td className="text-[#1e3a8a] py-[4px] px-6 border border-solid border-[lightgray]"> {dataSummaryMap?.Male?.mature?.single?.total ?? 0} </td>
+                                <td className="text-[#1e3a8a] py-[4px] px-6 border border-solid border-[lightgray]"> {dataSummaryMap?.Female?.youth?.married?.total ?? 0} </td>
+                                <td className="text-[#1e3a8a] py-[4px] px-6 border border-solid border-[lightgray]"> {dataSummaryMap?.Female?.youth?.single?.total ?? 0} </td>
+                                <td className="text-[#1e3a8a] py-[4px] px-6 border border-solid border-[lightgray]"> {dataSummaryMap?.Female?.mature?.married?.total ?? 0} </td>
+                                <td className="text-[#1e3a8a] py-[4px] px-6 border border-solid border-[lightgray]"> {dataSummaryMap?.Female?.mature?.single?.total ?? 0} </td>
+                                <td rowspan="3" className="py-[0.55rem] px-[0.75rem] text-center text-[0.9rem] border border-solid border-[lightgray] bg-[#3b82f6] text-white font-semibold"> {dataSummaryMap?.total ?? 0} </td>
                             </tr>
-                            <tr className="text-center">
-                                <td colspan="2" className="bg-[#3b82f6] py-[4px] px-[6px] border border-solid border-[lightgray]"> {columnTotalsMap.current?.male?.youth?.total ?? 0} </td>
-                                <td colspan="2" className="bg-[#3b82f6] py-[4px] px-[6px] border border-solid border-[lightgray]"> {columnTotalsMap.current?.male?.mature?.total ?? 0} </td>
-                                <td colspan="2" className="bg-[#3b82f6] py-[4px] px-[6px] border border-solid border-[lightgray]"> {columnTotalsMap.current?.female?.youth?.total ?? 0} </td>
-                                <td colspan="2" className="bg-[#3b82f6] py-[4px] px-[6px] border border-solid border-[lightgray]"> {columnTotalsMap.current?.female?.mature?.total ?? 0} </td>
+                            <tr className="text-center bg-[#60a5fa]">
+                                <td colspan="2" className="py-[4px] px-[6px] border border-solid border-[lightgray]"> {dataSummaryMap?.Male?.youth?.total ?? 0} </td>
+                                <td colspan="2" className="py-[4px] px-[6px] border border-solid border-[lightgray]"> {dataSummaryMap?.Male?.mature?.total ?? 0} </td>
+                                <td colspan="2" className="py-[4px] px-[6px] border border-solid border-[lightgray]"> {dataSummaryMap?.Female?.youth?.total ?? 0} </td>
+                                <td colspan="2" className="py-[4px] px-[6px] border border-solid border-[lightgray]"> {dataSummaryMap?.Female?.mature?.total ?? 0} </td>
                             </tr>
-                            <tr className="bg-[#1e40af] text-white font-semibold">
-                                <td colspan="4" className="py-[4px] px-[6px] text-center border border-solid border-[lightgray]"> {columnTotalsMap.current?.male?.total ?? 0} </td>
-                                <td colspan="4" className="py-[4px] px-[6px] text-center border border-solid border-[lightgray]"> {columnTotalsMap.current?.female?.total ?? 0} </td>
+                            <tr className="bg-[#3b82f6] text-white font-semibold">
+                                <td colspan="4" className="py-[4px] px-[6px] text-center border border-solid border-[lightgray]"> {dataSummaryMap?.Male?.total ?? 0} </td>
+                                <td colspan="4" className="py-[4px] px-[6px] text-center border border-solid border-[lightgray]"> {dataSummaryMap?.Female?.total ?? 0} </td>
                             </tr>
                         </tbody>
                     </table>
@@ -328,7 +351,7 @@ const ApplicationList = () => {
             <div className="flex justify-end gap-2 mt-8">
                 <button onClick={(e) => {
                     setPrintableListElement("printable-list");
-                    setTimeout(() => handlePrintList(e), 200);
+                    setTimeout(() => handlePrintList(e), 1000);
                 }}
                     className="bg-green-600 text-white text-sm px-4 py-2 rounded hover:bg-green-700 transition mb-3"
                 >
@@ -340,4 +363,4 @@ const ApplicationList = () => {
     );
 };
 
-export default ApplicationList;
+export default DemographicsReport;
