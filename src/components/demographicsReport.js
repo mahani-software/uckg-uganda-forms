@@ -12,7 +12,7 @@ ModuleRegistry.registerModules([AllCommunityModule]);
 const DemographicsReport = () => {
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedCourse, setSelectedCourse] = useState("");
-    const [selectedCourseName, setSelectedCourseName] = useState("All statistics - not filtered");
+    const [selectedCourseName, setSelectedCourseName] = useState("General Demographics");
     const [selectedIntake, setSelectedIntake] = useState("");
     const [page, setPage] = useState(1);
     const [inputPage, setInputPage] = useState("1");
@@ -167,12 +167,11 @@ const DemographicsReport = () => {
                 map[gender][ageBracket][maritalStatus].total += count;
 
                 if (intakeGuid) {
-                    map[gender][ageBracket][maritalStatus].intakes[intakeGuid] = {
-                        year,
-                        month,
-                        count
-                    };
-            }
+                    if (!map[gender][ageBracket][maritalStatus].intakes[intakeGuid]) {
+                        map[gender][ageBracket][maritalStatus].intakes[intakeGuid] = { year, month, count: 0 };
+                    }
+                    map[gender][ageBracket][maritalStatus].intakes[intakeGuid].count += count;
+                }
         });
 
         return map;
