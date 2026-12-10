@@ -283,7 +283,7 @@ const DemographicsReport = () => {
                                         className={`cursor-pointer hover:bg-gray-50 transition-colors ${((index + 1) === 25) || (index + 1 > 24 && (index + 1 - 24) % 27 === 0) ? 'page-break avoid-break' : ''
                                             }  even:bg-slate-100 hover:bg-sky-100 text-center px-10`}
                                     >
-                                        <td className="text-center px-4 avoid-break"> {intakeRow.year} {intakeRow.month} </td>
+                                        <td className="text-center px-4 avoid-break border border-solid border-[lightgray]"> {intakeRow.year} {intakeRow.month} </td>
                                         {columnsOrder.map(colm => {
                                             let intakeCount = 0
                                             const intakesFound = Object.values(dataSummaryMap?.[colm.gender]?.[colm.ageBracket]?.[colm.maritalStatus]?.intakes || {}).filter(intk => intk.year === intakeRow.year && intk.month === intakeRow.month)
@@ -292,12 +292,12 @@ const DemographicsReport = () => {
                                             })
                                             if (intakesFound.length) {
                                                 intakeTotal += intakeCount;
-                                                return <td> {intakeCount} </td>;
+                                                return <td className="border border-solid border-[lightgray]"> {intakeCount} </td>;
                                             } else {
                                                 return (<td> 0 </td>)
                                             }
                                         })}
-                                        <td> {intakeTotal} </td>
+                                        <td className="border border-solid border-[lightgray]"> {intakeTotal} </td>
                                     </tr>
                                 )
                             })}
