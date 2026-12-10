@@ -8,6 +8,7 @@ import AdmissionList from "./components/admissionList";
 import MemberRegistrationForm from './components/memberRegistrationForm';
 import StudentRegistrationForm from "./components/studentRegistrationForm";
 import DemographicsReport from './components/demographicsReport';
+import HomePage from './components/home';
 
 import Header from './components/header';
 import Footer from './components/footer';
@@ -49,8 +50,13 @@ const App = () => {
     },
     demographicsReport: {
       key: "demographicsReport",
-      visible: true,
+      visible: false,
       component: DemographicsReport
+    },
+    homePage: {
+      key: "homePage",
+      visible: true,
+      component: HomePage
     },
   });
 

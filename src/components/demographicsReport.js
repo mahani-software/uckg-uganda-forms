@@ -5,7 +5,6 @@ import { selectList } from "../backend/features/sharedMainState";
 import CompanyLogo from '../images/vyg-uganda.jpeg';
 import { AllCommunityModule, ModuleRegistry } from 'ag-grid-community';
 import { useReactToPrint } from "react-to-print";
-import * as XLSX from 'xlsx';
 
 ModuleRegistry.registerModules([AllCommunityModule]);
 
